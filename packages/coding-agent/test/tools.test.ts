@@ -47,6 +47,13 @@ describe("Coding Agent Tools", () => {
 		rmSync(testDir, { recursive: true, force: true });
 	});
 
+	describe("execution mode", () => {
+		it("marks mutating file tools as sequential", () => {
+			expect(writeTool.executionMode).toBe("sequential");
+			expect(editTool.executionMode).toBe("sequential");
+		});
+	});
+
 	describe("read tool", () => {
 		it("should read file contents that fit within limits", async () => {
 			const testFile = join(testDir, "test.txt");

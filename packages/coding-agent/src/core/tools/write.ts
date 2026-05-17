@@ -191,6 +191,7 @@ export function createWriteToolDefinition(
 		promptSnippet: "Create or overwrite files",
 		promptGuidelines: ["Use write only for new files or complete rewrites."],
 		parameters: writeSchema,
+		executionMode: "sequential",
 		async execute(
 			_toolCallId,
 			{ path, content }: { path: string; content: string },
