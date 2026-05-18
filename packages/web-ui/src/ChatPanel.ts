@@ -1,4 +1,6 @@
 import { Badge } from "@mariozechner/mini-lit/dist/Badge.js";
+import { instrumentAgent, instrumentStream, type AgentInstrumentation } from "@introspection-sdk/introspection-pi";
+import type { Tracer } from "@opentelemetry/api";
 import { html, LitElement } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import "./components/AgentInterface.js";
@@ -13,6 +15,14 @@ import type { Attachment } from "./utils/attachment-utils.js";
 import { i18n } from "./utils/i18n.js";
 
 const BREAKPOINT = 800; // px - switch between overlay and side-by-side
+const originalStreamFns = new WeakMap<Agent, Agent["streamFn"]>();
+
+export interface IntrospectionConfig {
+	tracer: Tracer;
+	conversationId?: string;
+	agentId?: string;
+	agentName?: string;
+}
 
 @customElement("pi-chat-panel")
 export class ChatPanel extends LitElement {
@@ -23,6 +33,9 @@ export class ChatPanel extends LitElement {
 	@state() private artifactCount = 0;
 	@state() private showArtifactsPanel = false;
 	@state() private windowWidth = 0;
+
+	private introspectionAgent?: Agent;
+	private introspectionToolInstrumentation?: AgentInstrumentation;
 
 	private resizeHandler = () => {
 		this.windowWidth = window.innerWidth;
@@ -51,11 +64,22 @@ export class ChatPanel extends LitElement {
 	override disconnectedCallback() {
 		super.disconnectedCallback();
 		window.removeEventListener("resize", this.resizeHandler);
+		if (this.introspectionAgent) {
+			const originalStreamFn = originalStreamFns.get(this.introspectionAgent);
+			if (originalStreamFn) {
+				this.introspectionAgent.streamFn = originalStreamFn;
+				originalStreamFns.delete(this.introspectionAgent);
+			}
+		}
+		this.introspectionToolInstrumentation?.stop();
+		this.introspectionToolInstrumentation = undefined;
+		this.introspectionAgent = undefined;
 	}
 
 	async setAgent(
 		agent: Agent,
 		config?: {
+			introspection?: IntrospectionConfig;
 			onApiKeyRequired?: (provider: string) => Promise<boolean>;
 			onBeforeSend?: () => void | Promise<void>;
 			onCostClick?: () => void;
@@ -69,6 +93,7 @@ export class ChatPanel extends LitElement {
 			) => AgentTool<any>[];
 		},
 	) {
+		this.instrumentAgent(agent, config?.introspection);
 		this.agent = agent;
 
 		// Create AgentInterface
@@ -154,6 +179,34 @@ export class ChatPanel extends LitElement {
 		this.artifactCount = this.artifactsPanel.artifacts.size;
 
 		this.requestUpdate();
+	}
+
+	private instrumentAgent(agent: Agent, config?: IntrospectionConfig) {
+		if (this.introspectionAgent) {
+			const originalStreamFn = originalStreamFns.get(this.introspectionAgent);
+			if (originalStreamFn) {
+				this.introspectionAgent.streamFn = originalStreamFn;
+				originalStreamFns.delete(this.introspectionAgent);
+			}
+		}
+		this.introspectionToolInstrumentation?.stop();
+		this.introspectionToolInstrumentation = undefined;
+		this.introspectionAgent = undefined;
+
+		if (!config) return;
+
+		const conversationId = config.conversationId ?? agent.sessionId ?? crypto.randomUUID();
+		const agentName = config.agentName ?? "Pi Web Chat";
+		const meta = {
+			conversationId,
+			agentId: config.agentId ?? agentName,
+			agentName,
+		};
+
+		originalStreamFns.set(agent, agent.streamFn);
+		agent.streamFn = instrumentStream(agent.streamFn, { tracer: config.tracer, meta });
+		this.introspectionToolInstrumentation = instrumentAgent(agent, { tracer: config.tracer, meta });
+		this.introspectionAgent = agent;
 	}
 
 	render() {
