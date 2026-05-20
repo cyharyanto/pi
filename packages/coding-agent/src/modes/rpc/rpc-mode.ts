@@ -537,6 +537,9 @@ export async function runRpcMode(runtimeHost: AgentSessionRuntime): Promise<neve
 			// =================================================================
 
 			case "bash": {
+				if (session.isBashRunning) {
+					return error(id, "bash", "A bash command is already running. Abort it before starting another one.");
+				}
 				const result = await session.executeBash(command.command);
 				return success(id, "bash", result);
 			}
