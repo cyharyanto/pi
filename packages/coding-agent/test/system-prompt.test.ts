@@ -87,6 +87,18 @@ describe("buildSystemPrompt", () => {
 			expect(prompt).toContain("- Use dynamic_tool for project summaries.");
 		});
 
+		test("includes verification guidance for code changes", () => {
+			const prompt = buildSystemPrompt({
+				contextFiles: [],
+				skills: [],
+				cwd: process.cwd(),
+			});
+
+			expect(prompt).toContain(
+				"For code changes, run relevant checks when practical and state what was verified or why verification was skipped",
+			);
+		});
+
 		test("deduplicates and trims promptGuidelines", () => {
 			const prompt = buildSystemPrompt({
 				selectedTools: ["read", "dynamic_tool"],
