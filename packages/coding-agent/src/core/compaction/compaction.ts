@@ -7,7 +7,7 @@
 
 import type { AgentMessage, ThinkingLevel } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, Model, Usage } from "@earendil-works/pi-ai";
-import { completeSimple } from "@earendil-works/pi-ai";
+import { completeSimpleInstrumented } from "../instrumentation.js";
 import {
 	convertToLlm,
 	createBranchSummaryMessage,
@@ -537,6 +537,7 @@ export async function generateSummary(
 	customInstructions?: string,
 	previousSummary?: string,
 	thinkingLevel?: ThinkingLevel,
+	conversationId?: string,
 ): Promise<string> {
 	const maxTokens = Math.min(
 		Math.floor(0.8 * reserveTokens),
@@ -574,10 +575,11 @@ export async function generateSummary(
 			? { maxTokens, signal, apiKey, headers, reasoning: thinkingLevel }
 			: { maxTokens, signal, apiKey, headers };
 
-	const response = await completeSimple(
+	const response = await completeSimpleInstrumented(
 		model,
 		{ systemPrompt: SUMMARIZATION_SYSTEM_PROMPT, messages: summarizationMessages },
 		completionOptions,
+		conversationId,
 	);
 
 	if (response.stopReason === "error") {
@@ -725,6 +727,7 @@ export async function compact(
 	customInstructions?: string,
 	signal?: AbortSignal,
 	thinkingLevel?: ThinkingLevel,
+	conversationId?: string,
 ): Promise<CompactionResult> {
 	const {
 		firstKeptEntryId,
@@ -754,6 +757,7 @@ export async function compact(
 						customInstructions,
 						previousSummary,
 						thinkingLevel,
+						conversationId,
 					)
 				: Promise.resolve("No prior history."),
 			generateTurnPrefixSummary(
@@ -764,6 +768,7 @@ export async function compact(
 				headers,
 				signal,
 				thinkingLevel,
+				conversationId,
 			),
 		]);
 		// Merge into single summary
@@ -810,6 +815,7 @@ async function generateTurnPrefixSummary(
 	headers?: Record<string, string>,
 	signal?: AbortSignal,
 	thinkingLevel?: ThinkingLevel,
+	conversationId?: string,
 ): Promise<string> {
 	const maxTokens = Math.min(
 		Math.floor(0.5 * reserveTokens),
@@ -826,12 +832,13 @@ async function generateTurnPrefixSummary(
 		},
 	];
 
-	const response = await completeSimple(
+	const response = await completeSimpleInstrumented(
 		model,
 		{ systemPrompt: SUMMARIZATION_SYSTEM_PROMPT, messages: summarizationMessages },
 		model.reasoning && thinkingLevel && thinkingLevel !== "off"
 			? { maxTokens, signal, apiKey, headers, reasoning: thinkingLevel }
 			: { maxTokens, signal, apiKey, headers },
+		conversationId,
 	);
 
 	if (response.stopReason === "error") {

@@ -8,6 +8,7 @@ import { AuthStorage } from "./auth-storage.js";
 import { DEFAULT_THINKING_LEVEL } from "./defaults.js";
 import type { ExtensionRunner, LoadExtensionsResult, SessionStartEvent, ToolDefinition } from "./extensions/index.js";
 import { convertToLlm } from "./messages.js";
+import { instrumentAgentSession } from "./instrumentation.js";
 import { ModelRegistry } from "./model-registry.js";
 import { findInitialModel } from "./model-resolver.js";
 import type { ResourceLoader } from "./resource-loader.js";
@@ -389,6 +390,8 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 		sessionManager.appendThinkingLevelChange(thinkingLevel);
 	}
 
+	const instrumentation = instrumentAgentSession(agent, sessionManager.getSessionId());
+
 	const session = new AgentSession({
 		agent,
 		sessionManager,
@@ -402,6 +405,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 		allowedToolNames,
 		extensionRunnerRef,
 		sessionStartEvent: options.sessionStartEvent,
+		instrumentationStop: instrumentation ? () => instrumentation.stop() : undefined,
 	});
 	const extensionsResult = resourceLoader.getExtensions();
 
