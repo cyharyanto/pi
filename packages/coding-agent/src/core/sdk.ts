@@ -15,6 +15,7 @@ import { DefaultResourceLoader } from "./resource-loader.js";
 import { getDefaultSessionDir, SessionManager } from "./session-manager.js";
 import { SettingsManager } from "./settings-manager.js";
 import { isInstallTelemetryEnabled } from "./telemetry.js";
+import { instrumentPiAgent } from "./instrumentation.js";
 import { time } from "./timings.js";
 import {
 	createBashTool,
@@ -375,6 +376,8 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 		maxRetryDelayMs: settingsManager.getProviderRetrySettings().maxRetryDelayMs,
 	});
 
+	const introspectionInstrumentation = instrumentPiAgent(agent, sessionManager.getSessionId());
+
 	// Restore messages if session has existing data
 	if (hasExistingSession) {
 		agent.state.messages = existingSession.messages;
@@ -402,6 +405,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 		allowedToolNames,
 		extensionRunnerRef,
 		sessionStartEvent: options.sessionStartEvent,
+		introspectionInstrumentation,
 	});
 	const extensionsResult = resourceLoader.getExtensions();
 
