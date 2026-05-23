@@ -45,3 +45,7 @@ export function instrumentCodingAgent(agent: Agent, conversationId: string): voi
 	agent.streamFn = instrumentStream(agent.streamFn as Parameters<typeof instrumentStream>[0], { tracer, meta });
 	instrumentAgent(agent as Parameters<typeof instrumentAgent>[0], { tracer, meta });
 }
+
+export async function flushCodingAgentInstrumentation(): Promise<void> {
+	await provider?.forceFlush();
+}
