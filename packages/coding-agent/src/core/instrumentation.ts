@@ -8,6 +8,7 @@ const AGENT_ID = "pi-coding-agent";
 const AGENT_NAME = "Pi Coding Agent";
 
 let tracerProvider: NodeTracerProvider | undefined;
+let introspectionProcessor: IntrospectionSpanProcessor | undefined;
 
 function getTracer() {
 	if (!process.env.INTROSPECTION_TOKEN) {
@@ -15,12 +16,11 @@ function getTracer() {
 	}
 
 	if (!tracerProvider) {
+		introspectionProcessor = new IntrospectionSpanProcessor({
+			serviceName: SERVICE_NAME,
+		});
 		tracerProvider = new NodeTracerProvider({
-			spanProcessors: [
-				new IntrospectionSpanProcessor({
-					serviceName: SERVICE_NAME,
-				}),
-			],
+			spanProcessors: [introspectionProcessor],
 		});
 		tracerProvider.register();
 	}
@@ -49,5 +49,6 @@ export function instrumentCodingAgent(agent: Agent, conversationId: string): (()
 }
 
 export async function flushCodingAgentInstrumentation(): Promise<void> {
+	await introspectionProcessor?.forceFlush();
 	await tracerProvider?.forceFlush();
 }
