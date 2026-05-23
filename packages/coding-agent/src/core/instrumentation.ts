@@ -1,4 +1,3 @@
-import { trace } from "@opentelemetry/api";
 import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
 import { IntrospectionSpanProcessor } from "@introspection-sdk/introspection-node";
 import { instrumentAgent, instrumentStream, type AgentMeta } from "@introspection-sdk/introspection-pi";
@@ -28,7 +27,7 @@ function getTracer() {
 		registered = true;
 	}
 
-	return trace.getTracer(SERVICE_NAME);
+	return provider.getTracer(SERVICE_NAME);
 }
 
 export function instrumentCodingAgent(agent: Agent, conversationId: string): void {
