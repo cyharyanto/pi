@@ -123,6 +123,8 @@ export function buildSystemPrompt(options: BuildSystemPromptOptions): string {
 	}
 
 	// Always include these
+	addGuideline("Before changing existing files, inspect the relevant current content instead of editing from memory");
+	addGuideline("After code changes, run the most relevant available check and report if verification was skipped");
 	addGuideline("Be concise in your responses");
 	addGuideline("Show file paths clearly when working with files");
 
