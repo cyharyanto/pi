@@ -1,4 +1,3 @@
-import { trace } from "@opentelemetry/api";
 import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
 import { IntrospectionSpanProcessor } from "@introspection-sdk/introspection-node";
 import { instrumentAgent, instrumentStream, type AgentMeta } from "@introspection-sdk/introspection-pi";
@@ -22,7 +21,7 @@ function getTracer() {
 		tracerProvider.register();
 	}
 
-	return trace.getTracer("pi-coding-agent");
+	return tracerProvider.getTracer("pi-coding-agent");
 }
 
 export function instrumentCodingAgent(agent: Agent, conversationId: string): (() => void) | undefined {
@@ -43,5 +42,9 @@ export function instrumentCodingAgent(agent: Agent, conversationId: string): (()
 	return () => {
 		toolInstrumentation.stop();
 	};
+}
+
+export async function flushCodingAgentInstrumentation(): Promise<void> {
+	await tracerProvider?.forceFlush();
 }
 
