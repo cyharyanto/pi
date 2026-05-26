@@ -7,6 +7,7 @@ import { formatNoModelsAvailableMessage } from "./auth-guidance.js";
 import { AuthStorage } from "./auth-storage.js";
 import { DEFAULT_THINKING_LEVEL } from "./defaults.js";
 import type { ExtensionRunner, LoadExtensionsResult, SessionStartEvent, ToolDefinition } from "./extensions/index.js";
+import { instrumentCodingAgent, PI_CODING_AGENT_NAME } from "./introspection.js";
 import { convertToLlm } from "./messages.js";
 import { ModelRegistry } from "./model-registry.js";
 import { findInitialModel } from "./model-resolver.js";
@@ -374,6 +375,11 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 		thinkingBudgets: settingsManager.getThinkingBudgets(),
 		maxRetryDelayMs: settingsManager.getProviderRetrySettings().maxRetryDelayMs,
 	});
+	const agentInstrumentation = instrumentCodingAgent({
+		agent,
+		conversationId: sessionManager.getSessionId(),
+		agentName: PI_CODING_AGENT_NAME,
+	});
 
 	// Restore messages if session has existing data
 	if (hasExistingSession) {
@@ -391,6 +397,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 
 	const session = new AgentSession({
 		agent,
+		agentInstrumentation,
 		sessionManager,
 		settingsManager,
 		cwd,
