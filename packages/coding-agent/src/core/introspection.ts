@@ -3,6 +3,7 @@ import type { Agent } from "@earendil-works/pi-agent-core";
 import {
 	createAssistantMessageEventStream,
 	streamSimple,
+	type Api,
 	type AssistantMessage,
 	type Context,
 	type Model,
@@ -78,7 +79,7 @@ export function instrumentCodingAgent(options: AgentIntrospectionOptions): Agent
 	};
 }
 
-export async function completeSimpleWithIntrospection<TApi extends string>(
+export async function completeSimpleWithIntrospection<TApi extends Api>(
 	model: Model<TApi>,
 	context: Context,
 	options: SimpleStreamOptions | undefined,
@@ -92,11 +93,11 @@ export async function completeSimpleWithIntrospection<TApi extends string>(
 		tracer: activeTracer,
 		meta: agentMeta(metaOptions),
 	});
-	const stream = instrumented(model, context, options);
+	const stream = await instrumented(model, context, options);
 	return stream.result();
 }
 
-async function completeSimpleWithResponseId<TApi extends string>(
+async function completeSimpleWithResponseId<TApi extends Api>(
 	model: Model<TApi>,
 	context: Context,
 	options?: SimpleStreamOptions,
@@ -105,7 +106,7 @@ async function completeSimpleWithResponseId<TApi extends string>(
 	return stream.result();
 }
 
-function streamSimpleWithResponseId<TApi extends string>(
+function streamSimpleWithResponseId<TApi extends Api>(
 	model: Model<TApi>,
 	context: Context,
 	options?: SimpleStreamOptions,
@@ -114,12 +115,12 @@ function streamSimpleWithResponseId<TApi extends string>(
 	const proxy = createAssistantMessageEventStream();
 	void (async () => {
 		for await (const event of upstream) {
-			if ((event.type === "done" || event.type === "error") && !event.message?.responseId && !event.error?.responseId) {
-				if (event.type === "done") {
-					proxy.push({ ...event, message: withFallbackResponseId(event.message) });
-				} else {
-					proxy.push({ ...event, error: withFallbackResponseId(event.error) });
-				}
+			if (event.type === "done" && !event.message.responseId) {
+				proxy.push({ ...event, message: withFallbackResponseId(event.message) });
+				continue;
+			}
+			if (event.type === "error" && !event.error.responseId) {
+				proxy.push({ ...event, error: withFallbackResponseId(event.error) });
 				continue;
 			}
 			proxy.push(event);
