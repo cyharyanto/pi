@@ -24,6 +24,18 @@ describe("buildSystemPrompt", () => {
 
 			expect(prompt).toContain("Show file paths clearly");
 		});
+
+		test("includes verified-completion guidance even with no tools", () => {
+			const prompt = buildSystemPrompt({
+				selectedTools: [],
+				contextFiles: [],
+				skills: [],
+				cwd: process.cwd(),
+			});
+
+			expect(prompt).toContain("When changing code, run feasible checks before saying the work is done");
+			expect(prompt).toContain("If you cannot verify a change, say what was not run and why");
+		});
 	});
 
 	describe("default tools", () => {

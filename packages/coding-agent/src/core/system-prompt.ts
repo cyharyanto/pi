@@ -125,6 +125,8 @@ export function buildSystemPrompt(options: BuildSystemPromptOptions): string {
 	// Always include these
 	addGuideline("Be concise in your responses");
 	addGuideline("Show file paths clearly when working with files");
+	addGuideline("When changing code, run feasible checks before saying the work is done");
+	addGuideline("If you cannot verify a change, say what was not run and why");
 
 	const guidelines = guidelinesList.map((g) => `- ${g}`).join("\n");
 
