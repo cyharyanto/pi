@@ -76,6 +76,7 @@ import {
 	wrapRegisteredTools,
 } from "./extensions/index.js";
 import { emitSessionShutdownEvent } from "./extensions/runner.js";
+import { PI_CODING_AGENT_NAME, type IntrospectionMeta } from "./introspection.js";
 import type { BashExecutionMessage, CustomMessage } from "./messages.js";
 import type { ModelRegistry } from "./model-registry.js";
 import { expandPromptTemplate, type PromptTemplate } from "./prompt-templates.js";
@@ -312,6 +313,10 @@ export class AgentSession {
 	// Base system prompt (without extension appends) - used to apply fresh appends each turn
 	private _baseSystemPrompt = "";
 	private _baseSystemPromptOptions!: BuildSystemPromptOptions;
+
+	private _introspectionMeta(): IntrospectionMeta {
+		return { conversationId: this.sessionId, agentName: PI_CODING_AGENT_NAME };
+	}
 
 	constructor(config: AgentSessionConfig) {
 		this.agent = config.agent;
@@ -1682,6 +1687,7 @@ export class AgentSession {
 					customInstructions,
 					this._compactionAbortController.signal,
 					this.thinkingLevel,
+					this._introspectionMeta(),
 				);
 				summary = result.summary;
 				firstKeptEntryId = result.firstKeptEntryId;
@@ -1947,6 +1953,7 @@ export class AgentSession {
 					undefined,
 					this._autoCompactionAbortController.signal,
 					this.thinkingLevel,
+					this._introspectionMeta(),
 				);
 				summary = compactResult.summary;
 				firstKeptEntryId = compactResult.firstKeptEntryId;
@@ -2779,6 +2786,7 @@ export class AgentSession {
 					customInstructions,
 					replaceInstructions,
 					reserveTokens: branchSummarySettings.reserveTokens,
+					introspectionMeta: this._introspectionMeta(),
 				});
 				if (result.aborted) {
 					return { cancelled: true, aborted: true };
